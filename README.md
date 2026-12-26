@@ -21,7 +21,7 @@ React + TypeScript + Tailwind frontend, with a Lovable Cloud (Supabase/PostgreSQ
 The school's classes (Bangla Medium Play–Class 10, English Version Play–Class 5), and the 19 sections with their shifts (for 2026 and 2027) are in [supabase/seed/school_data.sql](supabase/seed/school_data.sql). The 35 teachers are in `supabase/seed/private/teachers.sql`, which is **not on GitHub** (the repository is public and the list holds staff personal data). Keep a copy of that file somewhere safe.
 
 - Load: run `school_data.sql`, then `private/teachers.sql`, once each in the Cloud SQL editor, after the migrations. Running them again is safe.
-- Teachers' dates of birth are stored in a separate table that only administrators can read. No teacher appears on the public Faculty page until "Show on the public website" is ticked for them (with their consent).
+- Teachers' dates of birth are stored in a separate table that only administrators can read. All 35 teachers have agreed to be listed (confirmed by the school on 25 Dec 2026), so the public Faculty page shows each teacher's name and qualification, never contact details or dates of birth. Untick "Show on the public website" in **Admin → Teachers** to hide someone.
 - The English spellings of the teachers' names are transliterations of the Bengali list. Check them in **Admin → Teachers**.
 - Still to be supplied by the school: subjects/curriculum, class period timings, fees.
 

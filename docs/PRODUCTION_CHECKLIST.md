@@ -12,7 +12,7 @@ Tick every item before the site is announced to parents. Items marked **(school)
   - Enter the real subjects, fees and grading scheme (classes and sections come from `school_data.sql`, teachers from `private/teachers.sql`).
   - Run [supabase/seed/remove_sample_data.sql](../supabase/seed/remove_sample_data.sql). It removes only sample rows nobody has edited.
 - [ ] **(school)** Have the Privacy and Terms pages reviewed by someone qualified. The system does not claim legal compliance.
-- [ ] **(school)** Check that teachers listed on the public Faculty page have agreed to it (`show_on_website`).
+- [x] All 35 teachers have agreed to appear on the public Faculty page (confirmed by the school, 25 Dec 2026). Get consent from each new teacher before ticking `show_on_website`.
 
 ## Accounts and sign-in (Lovable Cloud → Authentication)
 - [ ] Public sign-ups **disabled**. Accounts are created by administrators.
