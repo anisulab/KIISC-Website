@@ -22,6 +22,7 @@ The school's classes (Bangla Medium Play–Class 10, English Version Play–Clas
 
 - Load: run `school_data.sql`, then `private/teachers.sql`, once each in the Cloud SQL editor, after the migrations. Running them again is safe.
 - Teachers' dates of birth are stored in a separate table that only administrators can read. All 35 teachers have agreed to be listed (confirmed by the school on 25 Dec 2026), so the public Faculty page shows each teacher's name and qualification, never contact details or dates of birth. Untick "Show on the public website" in **Admin → Teachers** to hide someone.
+- Teacher photos: **Admin → Teachers →** open a teacher **→ Photo → Choose photo → Save photo**. Photos are resized in the browser (max 800 px) before upload, which also strips location data, and appear on the Faculty page.
 - The English spellings of the teachers' names are transliterations of the Bengali list. Check them in **Admin → Teachers**.
 - Still to be supplied by the school: subjects/curriculum, class period timings, fees.
 

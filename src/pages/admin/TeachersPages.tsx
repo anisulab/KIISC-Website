@@ -1,10 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Globe, Loader2, Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, Globe, Loader2, Pencil, Plus, Trash2, Upload, UserPlus, UserRound, X } from 'lucide-react';
 import { useLang } from '@/i18n/LanguageProvider';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useQuery } from '@/hooks/useQuery';
 import { supabase } from '@/integrations/supabase/client';
+import { publicAssetUrl } from '@/lib/content';
+import { IMAGE_TYPES, checkFile, removePublicFile, shrinkImage, uploadPublicFile } from '@/lib/storage';
 import { normalizeBdPhone, type AcademicYear } from '@/lib/academics';
 import { QueryView, buttonClass, cx } from '@/components/ui';
 import { AdminPageHeader, ConfirmDialog, Modal, Panel, SelectField, useToast } from '@/components/admin/adminUi';
@@ -29,6 +31,7 @@ interface Teacher {
   is_active: boolean;
   show_on_website: boolean;
   sort_order: number;
+  photo_path: string | null;
 }
 
 type TeacherWithCount = Teacher & { assignments: { id: string }[] };
@@ -215,6 +218,99 @@ export function TeachersListPage() {
 }
 
 // ====================================================================
+/** Upload, replace or remove a teacher's photo (public: shown on the Faculty page). */
+function TeacherPhotoPanel({ teacher, onSaved }: { teacher: Teacher; onSaved: () => void }) {
+  const { t } = useLang();
+  const tt = t.admin.teachers;
+  const toast = useToast();
+  const [pending, setPending] = useState<File | 'remove' | undefined>();
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const previewUrl = useMemo(() => (pending instanceof File ? URL.createObjectURL(pending) : null), [pending]);
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+  const currentUrl = teacher.photo_path && supabase ? publicAssetUrl(supabase, teacher.photo_path) : null;
+  const shown = pending === 'remove' ? null : (previewUrl ?? currentUrl);
+
+  const save = async () => {
+    if (pending === undefined) return;
+    setSaving(true);
+    let uploaded: string | null = null;
+    try {
+      if (pending instanceof File) uploaded = await uploadPublicFile('teachers', pending);
+    } catch {
+      setSaving(false);
+      return toast('error', t.admin.upload.uploadFailed);
+    }
+    const { error: dbError } = await supabase!.from('teachers').update({ photo_path: uploaded }).eq('id', teacher.id);
+    setSaving(false);
+    if (dbError) {
+      await removePublicFile(uploaded);
+      return toast('error', t.admin.common.saveFailed);
+    }
+    await removePublicFile(teacher.photo_path);
+    setPending(undefined);
+    toast('success', t.admin.common.saved);
+    onSaved();
+  };
+
+  return (
+    <Panel title={tt.photo}>
+      <div className="flex items-center gap-4">
+        {shown ? (
+          <img src={shown} alt="" className="h-24 w-24 shrink-0 rounded-full border border-slate-200 object-cover" />
+        ) : (
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-navy-50 text-navy-300">
+            <UserRound className="h-10 w-10" aria-hidden />
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={cx(buttonClass('outline'), 'cursor-pointer')}>
+            <Upload className="h-4 w-4" aria-hidden />
+            {tt.choosePhoto}
+            <input
+              type="file"
+              accept={IMAGE_TYPES.join(',')}
+              className="sr-only"
+              onChange={async (e) => {
+                const original = e.target.files?.[0];
+                e.target.value = '';
+                if (!original) return;
+                if (!IMAGE_TYPES.includes(original.type)) return setError(t.admin.upload.imageOnly);
+                const file = await shrinkImage(original);
+                const problem = checkFile(file, IMAGE_TYPES);
+                if (problem) return setError(t.admin.upload[problem]);
+                setError(null);
+                setPending(file);
+              }}
+            />
+          </label>
+          {(pending instanceof File || (teacher.photo_path && pending !== 'remove')) && (
+            <button
+              type="button"
+              onClick={() => setPending(pending instanceof File ? undefined : 'remove')}
+              className={buttonClass('ghost', 'text-red-600 hover:bg-red-50')}
+            >
+              <X className="h-4 w-4" aria-hidden />
+              {tt.removePhoto}
+            </button>
+          )}
+          {pending !== undefined && (
+            <button type="button" onClick={save} disabled={saving} className={buttonClass('primary')}>
+              {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {tt.savePhoto}
+            </button>
+          )}
+        </div>
+      </div>
+      {error && <p className="mt-2 text-sm text-red-600" role="alert">{error}</p>}
+      <p className="mt-3 text-xs text-slate-500">{tt.photoHint}</p>
+    </Panel>
+  );
+}
+
+// ====================================================================
 interface AssignmentRow {
   id: string;
   role: 'class_teacher' | 'subject_teacher';
@@ -288,25 +384,28 @@ export function TeacherDetailPage() {
                 }
               />
               <div className="grid gap-6 lg:grid-cols-[1fr_1.6fr]">
-                <Panel>
-                  <dl className="divide-y divide-slate-100 text-sm">
-                    {[
-                      [tt.fields.phone, tch.phone],
-                      [tt.fields.email, tch.email],
-                      [tt.fields.qualification_en.split(' (')[0], pick(tch.qualification_en, tch.qualification_bn)],
-                      [tt.fields.joined_on, tch.joined_on],
-                      [tt.fields.date_of_birth, dob],
-                      [tt.fields.user_id, tch.user_id ? '✓' : tt.noAccount],
-                      [tt.fields.is_active, tch.is_active ? t.admin.academics.yes : t.admin.academics.no],
-                      [tt.onWebsite, tch.show_on_website ? t.admin.academics.yes : t.admin.academics.no],
-                    ].map(([label, value]) => (
-                      <div key={label} className="flex justify-between gap-4 py-2.5">
-                        <dt className="text-slate-500">{label}</dt>
-                        <dd className="break-all text-right font-medium text-navy-900">{value || '—'}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </Panel>
+                <div className="space-y-6">
+                  <TeacherPhotoPanel teacher={tch} onSaved={() => setReload((n) => n + 1)} />
+                  <Panel>
+                    <dl className="divide-y divide-slate-100 text-sm">
+                      {[
+                        [tt.fields.phone, tch.phone],
+                        [tt.fields.email, tch.email],
+                        [tt.fields.qualification_en.split(' (')[0], pick(tch.qualification_en, tch.qualification_bn)],
+                        [tt.fields.joined_on, tch.joined_on],
+                        [tt.fields.date_of_birth, dob],
+                        [tt.fields.user_id, tch.user_id ? '✓' : tt.noAccount],
+                        [tt.fields.is_active, tch.is_active ? t.admin.academics.yes : t.admin.academics.no],
+                        [tt.onWebsite, tch.show_on_website ? t.admin.academics.yes : t.admin.academics.no],
+                      ].map(([label, value]) => (
+                        <div key={label} className="flex justify-between gap-4 py-2.5">
+                          <dt className="text-slate-500">{label}</dt>
+                          <dd className="break-all text-right font-medium text-navy-900">{value || '—'}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </Panel>
+                </div>
                 <Panel
                   title={tt.assignments}
                   actions={

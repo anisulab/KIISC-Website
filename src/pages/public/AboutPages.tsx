@@ -3,6 +3,8 @@ import { useLang } from '@/i18n/LanguageProvider';
 import { useInstitution } from '@/hooks/useInstitution';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useQuery } from '@/hooks/useQuery';
+import { supabase } from '@/integrations/supabase/client';
+import { publicAssetUrl } from '@/lib/content';
 import { Card, PageHeader, Placeholder, Section, SectionHeading, Spinner } from '@/components/ui';
 
 export function AboutPage() {
@@ -110,7 +112,7 @@ export function FacultyPage() {
   const { t, pick } = useLang();
   usePageMeta(t.faculty.title, t.faculty.subtitle);
   // Only teachers marked for publication (with consent); no contact details.
-  const faculty = useQuery<{ id: string; name_en: string; name_bn: string | null; designation_en: string | null; designation_bn: string | null; qualification_en: string | null; qualification_bn: string | null }[]>(
+  const faculty = useQuery<{ id: string; name_en: string; name_bn: string | null; designation_en: string | null; designation_bn: string | null; qualification_en: string | null; qualification_bn: string | null; photo_path?: string | null }[]>(
     (db) => db.rpc('get_public_faculty'),
     [],
   );
@@ -128,9 +130,18 @@ export function FacultyPage() {
             {rows.map((f) => (
               <li key={f.id}>
                 <Card className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-navy-50 text-navy-300">
-                    <UserRound className="h-7 w-7" aria-hidden />
-                  </div>
+                  {f.photo_path && supabase ? (
+                    <img
+                      src={publicAssetUrl(supabase, f.photo_path)}
+                      alt=""
+                      loading="lazy"
+                      className="h-16 w-16 shrink-0 rounded-full border border-navy-100 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-navy-50 text-navy-300">
+                      <UserRound className="h-8 w-8" aria-hidden />
+                    </div>
+                  )}
                   <div>
                     <p className="font-semibold text-navy-900">{pick(f.name_en, f.name_bn)}</p>
                     <p className="text-sm text-slate-500">{pick(f.designation_en, f.designation_bn)}</p>

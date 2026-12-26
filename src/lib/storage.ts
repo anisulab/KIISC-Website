@@ -4,7 +4,7 @@ import { PUBLIC_BUCKET } from './content';
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const DOCUMENT_TYPES = [...IMAGE_TYPES, 'application/pdf'];
-export type PublicFolder = 'notices' | 'events' | 'gallery' | 'documents' | 'branding';
+export type PublicFolder = 'notices' | 'events' | 'gallery' | 'documents' | 'branding' | 'teachers';
 
 const EXTENSIONS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -18,6 +18,33 @@ export function checkFile(file: File, allowed: string[]): 'tooLarge' | 'badType'
   if (!allowed.includes(file.type)) return allowed.includes('application/pdf') ? 'badType' : 'imageOnly';
   if (file.size > MAX_UPLOAD_BYTES) return 'tooLarge';
   return null;
+}
+
+/**
+ * Shrinks a photo in the browser so its longer side is at most `maxSide` pixels
+ * and re-encodes it as JPEG (phone photos are often larger than the 5 MB limit).
+ * Also removes location and camera details embedded in the original file.
+ * Returns the original file if the browser cannot decode it.
+ */
+export async function shrinkImage(file: File, maxSide = 800): Promise<File> {
+  if (!IMAGE_TYPES.includes(file.type)) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    return blob ? new File([blob], 'photo.jpg', { type: 'image/jpeg' }) : file;
+  } catch {
+    return file;
+  }
 }
 
 /** Uploads to the PUBLIC bucket under a random name (the original filename is not exposed). */
