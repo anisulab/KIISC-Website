@@ -1,4 +1,5 @@
-import { Suspense, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { PageBoundary } from '@/components/PageBoundary';
 import { Link, Navigate, Outlet, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, FileText, Languages, Loader2, LogOut, UserCircle, UserPlus } from 'lucide-react';
 import { useLang } from '@/i18n/LanguageProvider';
@@ -66,9 +67,9 @@ function FamilyShell() {
       <main id="main">
         <Container className="py-6 sm:py-8">
           {isStudent || isGuardian ? (
-            <Suspense fallback={<Spinner />}>
+            <PageBoundary>
               <Outlet />
-            </Suspense>
+            </PageBoundary>
           ) : (
             <InlineNotice tone="warning">{t.portal.noRoles}</InlineNotice>
           )}

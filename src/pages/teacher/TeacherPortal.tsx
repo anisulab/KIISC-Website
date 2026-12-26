@@ -1,4 +1,5 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
+import { PageBoundary } from '@/components/PageBoundary';
 import { Link, Outlet, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BarChart3, BookOpen, CalendarClock, ClipboardCheck, Eye, Languages, LogOut } from 'lucide-react';
 import { useLang } from '@/i18n/LanguageProvider';
@@ -62,9 +63,9 @@ function TeacherShell() {
       </header>
       <main id="main">
         <Container className="py-6 sm:py-8">
-          <Suspense fallback={<Spinner />}>
+          <PageBoundary>
             <Outlet />
-          </Suspense>
+          </PageBoundary>
         </Container>
       </main>
     </div>

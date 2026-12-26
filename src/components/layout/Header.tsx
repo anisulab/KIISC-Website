@@ -59,6 +59,8 @@ function TopBar() {
 function DesktopDropdown({ group }: { group: NavGroup }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLLIElement>(null);
+  // Mouse users open the menu by hovering; their click must not close it again.
+  const pointer = useRef<string>('');
   const { pathname } = useLocation();
   const active = group.children?.some((c) => pathname === c.to || pathname.startsWith(c.to + '/'));
 
@@ -78,12 +80,22 @@ function DesktopDropdown({ group }: { group: NavGroup }) {
   }, [open]);
 
   return (
-    <li ref={ref} className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <li
+      ref={ref}
+      className="relative"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
+    >
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
-        onClick={() => setOpen((o) => !o)}
+        onPointerDown={(e) => (pointer.current = e.pointerType)}
+        onClick={(e) => {
+          // Keyboard (detail 0) and touch toggle; a mouse click keeps the hover-opened menu open.
+          const mouse = e.detail > 0 && pointer.current === 'mouse';
+          setOpen((o) => (mouse ? true : !o));
+        }}
         className={cx(
           'inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold transition xl:px-3',
           active ? 'text-royal-700' : 'text-navy-800 hover:text-royal-700',

@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { PageBoundary } from '@/components/PageBoundary';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
@@ -281,9 +282,9 @@ function AdminShell() {
           <span className="text-sm font-bold text-navy-900">{t.admin.console}</span>
         </header>
         <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Suspense fallback={<Spinner />}>
+          <PageBoundary>
             <Outlet />
-          </Suspense>
+          </PageBoundary>
         </main>
       </div>
     </div>

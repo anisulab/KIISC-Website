@@ -1,7 +1,7 @@
-import { Suspense, useEffect } from 'react';
+import { useEffect } from 'react';
+import { PageBoundary } from '@/components/PageBoundary';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useLang } from '@/i18n/LanguageProvider';
-import { Spinner } from '@/components/ui';
 import Header from './Header';
 import Footer from './Footer';
 
@@ -21,9 +21,9 @@ export default function PublicLayout() {
       </a>
       <Header />
       <main id="main" className="flex-1">
-        <Suspense fallback={<Spinner />}>
+        <PageBoundary>
           <Outlet />
-        </Suspense>
+        </PageBoundary>
       </main>
       <Footer />
     </div>

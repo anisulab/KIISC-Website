@@ -114,7 +114,7 @@ export function FacultyPage() {
     (db) => db.rpc('get_public_faculty'),
     [],
   );
-  const rows = faculty.state.status === 'ready' ? faculty.state.data : [];
+  const rows = (faculty.state.status === 'ready' ? faculty.state.data : null) ?? [];
   return (
     <>
       <PageHeader title={t.faculty.title} subtitle={t.faculty.subtitle} crumbs={[{ to: '/about', label: t.nav.about }]} />
