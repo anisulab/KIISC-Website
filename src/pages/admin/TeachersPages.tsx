@@ -21,6 +21,8 @@ interface Teacher {
   name_bn: string | null;
   designation_en: string | null;
   designation_bn: string | null;
+  qualification_en: string | null;
+  qualification_bn: string | null;
   phone: string | null;
   email: string | null;
   joined_on: string | null;
@@ -62,9 +64,12 @@ function useTeacherFields(currentUserId: string | null, linked: Set<string>) {
     { name: 'name_bn', label: tf.name_bn, type: 'text', maxLength: 150, lang: 'bn' },
     { name: 'designation_en', label: tf.designation_en, type: 'text', maxLength: 100 },
     { name: 'designation_bn', label: tf.designation_bn, type: 'text', maxLength: 100, lang: 'bn' },
+    { name: 'qualification_en', label: tf.qualification_en, type: 'text', maxLength: 200 },
+    { name: 'qualification_bn', label: tf.qualification_bn, type: 'text', maxLength: 200, lang: 'bn' },
     { name: 'phone', label: tf.phone, type: 'text', maxLength: 20, pattern: /^(\+?88)?01[3-9]\d{8}$/, patternMessage: t.admin.students.errors.INVALID_PHONE },
     { name: 'email', label: tf.email, type: 'text', maxLength: 254, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, patternMessage: t.apply.errors.email },
     { name: 'joined_on', label: tf.joined_on, type: 'date' },
+    { name: 'date_of_birth', label: tf.date_of_birth, type: 'date', hint: t.admin.teachers.dobHint },
     { name: 'sort_order', label: tf.sort_order, type: 'number' },
     { name: 'user_id', label: tf.user_id, type: 'select', options, hint: t.admin.teachers.accountHint, wide: true },
     { name: 'is_active', label: tf.is_active, type: 'checkbox' },
@@ -73,23 +78,38 @@ function useTeacherFields(currentUserId: string | null, linked: Set<string>) {
   return fields;
 }
 
+/** Teacher row payload; the date of birth is stored separately (admin-only table). */
 function toPayload(fields: EntityField[], v: EntityValues) {
   const payload = toEntityPayload(fields, v);
+  delete payload.date_of_birth;
   if (payload.phone) payload.phone = normalizeBdPhone(String(payload.phone));
   if (payload.email) payload.email = String(payload.email).toLowerCase();
   payload.sort_order = Number(payload.sort_order) || 0;
   return payload;
 }
 
-function teacherInitial(t?: Teacher): EntityValues {
+/** Saves the private date of birth (teacher_personal_details, readable by administrators only). */
+async function saveDateOfBirth(teacherId: string, v: EntityValues, previous: string | null) {
+  const dob = typeof v.date_of_birth === 'string' && v.date_of_birth ? v.date_of_birth : null;
+  if (dob === previous) return null;
+  const { error } = await supabase!
+    .from('teacher_personal_details')
+    .upsert({ teacher_id: teacherId, date_of_birth: dob }, { onConflict: 'teacher_id' });
+  return error;
+}
+
+function teacherInitial(t?: Teacher, dob?: string | null): EntityValues {
   return {
     name_en: t?.name_en ?? '',
     name_bn: t?.name_bn ?? '',
     designation_en: t?.designation_en ?? '',
     designation_bn: t?.designation_bn ?? '',
+    qualification_en: t?.qualification_en ?? '',
+    qualification_bn: t?.qualification_bn ?? '',
     phone: t?.phone ?? '',
     email: t?.email ?? '',
     joined_on: t?.joined_on ?? '',
+    date_of_birth: dob ?? '',
     sort_order: String(t?.sort_order ?? 0),
     user_id: t?.user_id ?? '',
     is_active: t?.is_active ?? true,
@@ -180,8 +200,10 @@ export function TeachersListPage() {
         initial={teacherInitial()}
         onClose={() => setAdding(false)}
         onSubmit={async (v) => {
-          const { error } = await supabase!.from('teachers').insert(toPayload(fields, v));
+          const { data, error } = await supabase!.from('teachers').insert(toPayload(fields, v)).select('id').single();
           if (error) return attendanceError(t, error);
+          const dobError = await saveDateOfBirth((data as { id: string }).id, v, null);
+          if (dobError) return attendanceError(t, dobError);
           setAdding(false);
           toast('success', t.admin.common.saved);
           setReload((n) => n + 1);
@@ -218,6 +240,11 @@ export function TeacherDetailPage() {
   const [toRemove, setToRemove] = useState<AssignmentRow | null>(null);
 
   const teacher = useQuery<Teacher | null>((db) => db.from('teachers').select('*').eq('id', id).maybeSingle(), [id, reload]);
+  const personal = useQuery<{ date_of_birth: string | null } | null>(
+    (db) => db.from('teacher_personal_details').select('date_of_birth').eq('teacher_id', id).maybeSingle(),
+    [id, reload],
+  );
+  const dob = personal.state.status === 'ready' ? (personal.state.data?.date_of_birth ?? null) : null;
   const others = useQuery<{ user_id: string | null }[]>((db) => db.from('teachers').select('user_id').neq('id', id), [id]);
   const assignments = useQuery<AssignmentRow[]>(
     (db) =>
@@ -266,7 +293,9 @@ export function TeacherDetailPage() {
                     {[
                       [tt.fields.phone, tch.phone],
                       [tt.fields.email, tch.email],
+                      [tt.fields.qualification_en.split(' (')[0], pick(tch.qualification_en, tch.qualification_bn)],
                       [tt.fields.joined_on, tch.joined_on],
+                      [tt.fields.date_of_birth, dob],
                       [tt.fields.user_id, tch.user_id ? '✓' : tt.noAccount],
                       [tt.fields.is_active, tch.is_active ? t.admin.academics.yes : t.admin.academics.no],
                       [tt.onWebsite, tch.show_on_website ? t.admin.academics.yes : t.admin.academics.no],
@@ -324,11 +353,13 @@ export function TeacherDetailPage() {
                 open={editing}
                 title={t.admin.common.edit}
                 fields={fields}
-                initial={teacherInitial(tch)}
+                initial={teacherInitial(tch, dob)}
                 onClose={() => setEditing(false)}
                 onSubmit={async (v) => {
                   const { error } = await supabase!.from('teachers').update(toPayload(fields, v)).eq('id', tch.id);
                   if (error) return attendanceError(t, error);
+                  const dobError = await saveDateOfBirth(tch.id, v, dob);
+                  if (dobError) return attendanceError(t, dobError);
                   setEditing(false);
                   toast('success', t.admin.common.saved);
                   setReload((n) => n + 1);

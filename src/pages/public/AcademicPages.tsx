@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookOpen, CalendarClock, Info, Layers } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarClock, Clock, Info, Layers } from 'lucide-react';
 import { useLang } from '@/i18n/LanguageProvider';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useQuery } from '@/hooks/useQuery';
 import { useClassOfferings } from '@/lib/academics';
+import { useInstitution } from '@/hooks/useInstitution';
 import { ButtonLink, Card, PageHeader, Placeholder, Section, SectionHeading, Spinner } from '@/components/ui';
 import { StreamClassChips, StreamIcon } from '@/components/content';
 
@@ -60,13 +61,56 @@ export function AcademicsPage() {
       </Section>
       <Section tone="tint">
         <SectionHeading title={t.home.levelsTitle} />
-        <Placeholder label={t.home.levelsTitle} note={t.home.levelsBody} />
+        <ClassLevels />
         <div className="mt-8 flex flex-wrap gap-3">
           <ButtonLink to="/examinations" variant="outline">{t.nav.examinations}</ButtonLink>
           <ButtonLink to="/academic-calendar" variant="outline">{t.nav.calendar}</ButtonLink>
           <ButtonLink to="/resources" variant="outline">{t.nav.resources}</ButtonLink>
         </div>
       </Section>
+    </>
+  );
+}
+
+/** Classes and shifts of each stream, as confirmed by the school (Dec 2026). */
+function ClassLevels() {
+  const { t, pick } = useLang();
+  const inst = useInstitution();
+  const lv = t.academics.levels;
+  const hours = pick(inst.office_hours_en, inst.office_hours_bn);
+  const streams = [
+    { key: 'bangla_medium' as const, title: t.nav.banglaMedium, data: lv.bm },
+    { key: 'english_version' as const, title: t.nav.englishVersion, data: lv.ev },
+  ];
+  return (
+    <>
+      <div className="grid gap-6 md:grid-cols-2">
+        {streams.map((s) => (
+          <Card key={s.key}>
+            <div className="flex items-center gap-4">
+              <StreamIcon stream={s.key} />
+              <div>
+                <h3 className="heading text-lg font-bold text-navy-900">{s.title}</h3>
+                <p className="text-sm font-semibold text-royal-700">{s.data.range}</p>
+              </div>
+            </div>
+            <dl className="mt-4 divide-y divide-slate-100 text-sm">
+              {s.data.shifts.map((sh) => (
+                <div key={sh.shift} className="flex justify-between gap-4 py-2">
+                  <dt className="text-slate-500">{sh.shift}</dt>
+                  <dd className="text-right font-medium text-navy-900">{sh.classes}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        ))}
+      </div>
+      {hours && (
+        <p className="mt-4 flex items-center gap-2 text-sm text-slate-600">
+          <Clock className="h-4 w-4 text-royal-600" aria-hidden />
+          {lv.officeHours}: {hours}
+        </p>
+      )}
     </>
   );
 }

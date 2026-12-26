@@ -2,7 +2,8 @@
 -- SAMPLE DATA: illustrative placeholders only, NOT institutional facts.
 -- Lets the website and admin console be explored before real data exists.
 --
--- Apply: run this file once in the Lovable Cloud SQL editor (after migrations).
+-- Apply: run this file once in the Lovable Cloud SQL editor, AFTER the migrations
+-- and AFTER supabase/seed/school_data.sql (the real classes and sections it uses).
 -- Remove: run supabase/seed/remove_sample_data.sql.
 --
 -- Every sample row's id is md5('kiisc-sample:<kind>:<natural key>')::uuid.
@@ -10,12 +11,16 @@
 -- so anything you edit into real data (e.g. a renamed class code) is kept.
 -- =====================================================================
 
--- ---------- Academic years & terms ----------
-insert into public.academic_years (id, code, name_en, name_bn, starts_on, ends_on, is_current, admission_open) values
-  (md5('kiisc-sample:year:2026')::uuid, '2026', 'Academic Year 2026', 'শিক্ষাবর্ষ ২০২৬', '2026-01-01', '2026-12-31', true, false),
-  (md5('kiisc-sample:year:2027')::uuid, '2027', 'Academic Year 2027', 'শিক্ষাবর্ষ ২০২৭', '2027-01-01', '2027-12-31', false, true)
-on conflict (code) do nothing;
+-- ---------- Requires the school's real structure ----------
+do $$
+begin
+  if not exists (select 1 from public.academic_years where code = '2026')
+     or not exists (select 1 from public.classes where code = 'class-6') then
+    raise exception 'Run supabase/seed/school_data.sql first.';
+  end if;
+end $$;
 
+-- ---------- Terms (sample) for 2026 ----------
 insert into public.academic_terms (id, academic_year_id, name_en, name_bn, starts_on, ends_on, sort_order)
 select md5('kiisc-sample:term:' || y.code || ':' || t.name_en)::uuid, y.id, t.name_en, t.name_bn,
        make_date(y.code::int, t.m1, 1), make_date(y.code::int, t.m2, t.d2), t.ord
@@ -24,52 +29,10 @@ cross join (values
   ('First Term', 'প্রথম সাময়িক', 1, 6, 30, 1),
   ('Second Term', 'দ্বিতীয় সাময়িক', 7, 12, 31, 2)
 ) as t(name_en, name_bn, m1, m2, d2, ord)
-where y.id = md5('kiisc-sample:year:' || y.code)::uuid
+where y.code = '2026'
 on conflict do nothing;
 
--- ---------- Classes ----------
-insert into public.classes (id, code, name_en, name_bn, level)
-select md5('kiisc-sample:class:' || c.code)::uuid, c.code, c.name_en, c.name_bn, c.level
-from (values
-  ('play', 'Play', 'প্লে', -2),
-  ('nursery', 'Nursery', 'নার্সারি', -1),
-  ('kg', 'KG', 'কেজি', 0),
-  ('class-1', 'Class 1', 'প্রথম শ্রেণি', 1),
-  ('class-2', 'Class 2', 'দ্বিতীয় শ্রেণি', 2),
-  ('class-3', 'Class 3', 'তৃতীয় শ্রেণি', 3),
-  ('class-4', 'Class 4', 'চতুর্থ শ্রেণি', 4),
-  ('class-5', 'Class 5', 'পঞ্চম শ্রেণি', 5),
-  ('class-6', 'Class 6', 'ষষ্ঠ শ্রেণি', 6),
-  ('class-7', 'Class 7', 'সপ্তম শ্রেণি', 7),
-  ('class-8', 'Class 8', 'অষ্টম শ্রেণি', 8),
-  ('class-9', 'Class 9', 'নবম শ্রেণি', 9),
-  ('class-10', 'Class 10', 'দশম শ্রেণি', 10),
-  ('class-11', 'Class XI (HSC 1st Year)', 'একাদশ শ্রেণি', 11),
-  ('class-12', 'Class XII (HSC 2nd Year)', 'দ্বাদশ শ্রেণি', 12)
-) as c(code, name_en, name_bn, level)
-on conflict (code) do nothing;
-
--- Bangla Medium: all classes. English Version: Play to Class 10.
--- Admission open for all except board-exam years (Class 10, Class XII).
-insert into public.class_streams (class_id, medium, admission_open)
-select c.id, s.medium, c.code not in ('class-10', 'class-12')
-from public.classes c
-cross join (values ('bangla_medium'::public.education_medium), ('english_version'::public.education_medium)) as s(medium)
-where c.id = md5('kiisc-sample:class:' || c.code)::uuid
-  and (s.medium = 'bangla_medium' or c.level <= 10)
-on conflict do nothing;
-
--- ---------- Sections (2026 and 2027) ----------
-insert into public.sections (id, academic_year_id, class_id, medium, name, capacity)
-select md5('kiisc-sample:section:' || y.code || ':' || c.code || ':' || cs.medium || ':' || n.name)::uuid,
-       y.id, c.id, cs.medium, n.name, 40
-from public.class_streams cs
-join public.classes c on c.id = cs.class_id and c.id = md5('kiisc-sample:class:' || c.code)::uuid
-cross join public.academic_years y
-cross join (values ('A'), ('B')) as n(name)
-where y.id = md5('kiisc-sample:year:' || y.code)::uuid
-  and (n.name = 'A' or cs.medium = 'bangla_medium')
-on conflict do nothing;
+-- Classes, streams and sections are the school's real ones (school_data.sql).
 
 -- ---------- Subjects ----------
 insert into public.subjects (id, code, name_en, name_bn)
@@ -95,7 +58,7 @@ insert into public.class_subjects (id, class_id, medium, subject_id, is_optional
 select md5('kiisc-sample:class-subject:' || c.code || ':' || cs.medium || ':' || s.code)::uuid,
        c.id, cs.medium, s.id, m.optional, m.ord
 from public.class_streams cs
-join public.classes c on c.id = cs.class_id and c.id = md5('kiisc-sample:class:' || c.code)::uuid
+join public.classes c on c.id = cs.class_id
 join (values
   ('bangla', -2, 12, false, 1), ('english', -2, 12, false, 2), ('mathematics', -2, 10, false, 3),
   ('arts-crafts', -2, 5, false, 9),
@@ -132,7 +95,7 @@ update public.institution_settings set
   office_hours_bn = 'নমুনা: শনিবার – বৃহস্পতিবার, সকাল ৮:০০ – বিকাল ৩:০০'
 where id and office_hours_en is null;
 
--- ---------- Students (current sample year 2026) ----------
+-- ---------- Students (sample, in the 2026 sections) ----------
 -- Created through the same function the admin console uses; marked by notes = 'SAMPLE RECORD'.
 do $$
 declare
@@ -144,19 +107,23 @@ begin
     select * from (values
       ('Arif Hossain', 'আরিফ হোসেন', date '2014-02-11', 'male', 'class-6', 'bangla_medium', 'A', 1, 'Delwar Hossain', 'Father', '01710000001'),
       ('Nusrat Jahan', 'নুসরাত জাহান', date '2014-07-23', 'female', 'class-6', 'bangla_medium', 'A', 2, 'Rokeya Begum', 'Mother', '01710000002'),
-      ('Tanvir Ahmed', 'তানভীর আহমেদ', date '2014-05-02', 'male', 'class-6', 'english_version', 'A', 1, 'Shafiq Ahmed', 'Father', '01710000003'),
+      ('Tanvir Ahmed', 'তানভীর আহমেদ', date '2015-05-02', 'male', 'class-5', 'english_version', 'A', 1, 'Shafiq Ahmed', 'Father', '01710000003'),
       ('Farhana Islam', 'ফারহানা ইসলাম', date '2011-09-14', 'female', 'class-9', 'bangla_medium', 'A', 1, 'Nazrul Islam', 'Father', '01710000004'),
-      ('Sabbir Rahman', 'সাব্বির রহমান', date '2011-12-30', 'male', 'class-9', 'bangla_medium', 'B', 1, 'Hasina Rahman', 'Mother', '01710000005'),
+      ('Sabbir Rahman', 'সাব্বির রহমান', date '2011-12-30', 'male', 'class-9', 'bangla_medium', 'A', 2, 'Hasina Rahman', 'Mother', '01710000005'),
       ('Mim Akter', 'মিম আক্তার', date '2019-04-18', 'female', 'class-1', 'english_version', 'A', 1, 'Selina Akter', 'Mother', '01710000006')
     ) as s(name_en, name_bn, dob, gender, class_code, medium, section, roll, g_name, g_rel, g_phone)
   loop
     v_id := public._create_student(
-      md5('kiisc-sample:year:2026')::uuid,
-      md5('kiisc-sample:class:' || r.class_code)::uuid,
+      (select id from public.academic_years where code = '2026'),
+      (select id from public.classes where code = r.class_code),
       r.medium::public.education_medium,
-      md5('kiisc-sample:section:2026:' || r.class_code || ':' || r.medium || ':' || r.section)::uuid,
+      (select se.id from public.sections se
+        join public.classes c on c.id = se.class_id
+        join public.academic_years y on y.id = se.academic_year_id
+        where y.code = '2026' and c.code = r.class_code and se.medium = r.medium::public.education_medium
+        order by se.name limit 1),
       r.roll, r.name_en, r.name_bn, r.dob, r.gender::public.gender, date '2026-01-02',
-      null, 'Jatrabari, Dhaka-1236', 'Jatrabari, Dhaka-1236', null,
+      null, 'Narayanganj', 'Narayanganj', null,
       r.g_name, r.g_rel, r.g_phone, null, true
     );
     update public.students set notes = 'SAMPLE RECORD' where id = v_id;
@@ -176,7 +143,11 @@ on conflict (id) do nothing;
 
 insert into public.teacher_assignments (id, teacher_id, section_id, role, subject_id)
 select md5('kiisc-sample:assignment:' || a.key)::uuid, md5('kiisc-sample:teacher:' || a.teacher)::uuid,
-       md5('kiisc-sample:section:2026:' || a.class_code || ':bangla_medium:A')::uuid, a.role::public.assignment_role,
+       (select se.id from public.sections se
+         join public.classes c on c.id = se.class_id
+         join public.academic_years y on y.id = se.academic_year_id
+         where y.code = '2026' and c.code = a.class_code and se.medium = 'bangla_medium'
+         order by se.name limit 1), a.role::public.assignment_role,
        case when a.subject is null then null else md5('kiisc-sample:subject:' || a.subject)::uuid end
 from (values
   ('ct-6a', 't1', 'class-6', 'class_teacher', null),
@@ -210,7 +181,7 @@ from (values
 on conflict do nothing;
 
 insert into public.examinations (id, academic_year_id, term_id, name_en, name_bn, grading_scheme_id, starts_on, ends_on)
-values (md5('kiisc-sample:exam:half-yearly-2026')::uuid, md5('kiisc-sample:year:2026')::uuid,
+values (md5('kiisc-sample:exam:half-yearly-2026')::uuid, (select id from public.academic_years where code = '2026'),
         md5('kiisc-sample:term:2026:First Term')::uuid, '[Sample] Half-Yearly Examination 2026', '[নমুনা] অর্ধবার্ষিক পরীক্ষা ২০২৬',
         md5('kiisc-sample:scheme:bd')::uuid, '2026-06-10', '2026-06-25')
 on conflict (id) do nothing;
@@ -237,7 +208,7 @@ end $$;
 insert into public.student_marks (examination_subject_id, student_id, section_id, marks)
 select es.id, s.id, e.section_id, 35 + (abs(hashtext(s.student_code || es.subject_id::text)) % 64)
 from public.students s
-join public.student_enrollments e on e.student_id = s.id and e.academic_year_id = md5('kiisc-sample:year:2026')::uuid
+join public.student_enrollments e on e.student_id = s.id and e.academic_year_id = (select id from public.academic_years where code = '2026')
 join public.examination_subjects es on es.examination_id = md5('kiisc-sample:exam:half-yearly-2026')::uuid
   and es.class_id = e.class_id and es.medium = e.medium
 where s.notes = 'SAMPLE RECORD' and e.section_id is not null
@@ -255,7 +226,7 @@ from (values
 on conflict do nothing;
 
 insert into public.fee_structures (id, academic_year_id, class_id, medium, fee_category_id, amount, frequency, late_fee_amount, late_fee_after_days)
-select md5('kiisc-sample:fee:2026:' || c.code || ':' || f.code)::uuid, md5('kiisc-sample:year:2026')::uuid, c.id, null,
+select md5('kiisc-sample:fee:2026:' || c.code || ':' || f.code)::uuid, (select id from public.academic_years where code = '2026'), c.id, null,
        md5('kiisc-sample:fee-category:' || f.code)::uuid,
        case f.code when 'tuition' then 1000 + greatest(c.level, 0) * 100 when 'admission' then 3000 when 'exam' then 500 else 2000 end,
        f.freq::public.fee_frequency,
@@ -263,19 +234,18 @@ select md5('kiisc-sample:fee:2026:' || c.code || ':' || f.code)::uuid, md5('kiis
        case when f.code = 'tuition' then 10 end
 from public.classes c
 cross join (values ('admission', 'one_time'), ('tuition', 'monthly'), ('exam', 'per_exam'), ('session', 'yearly')) as f(code, freq)
-where c.id = md5('kiisc-sample:class:' || c.code)::uuid
 on conflict do nothing;
 
 insert into public.student_discounts (id, student_id, academic_year_id, fee_category_id, kind, value, reason)
-select md5('kiisc-sample:discount:' || s.student_code)::uuid, s.id, md5('kiisc-sample:year:2026')::uuid,
+select md5('kiisc-sample:discount:' || s.student_code)::uuid, s.id, (select id from public.academic_years where code = '2026'),
        md5('kiisc-sample:fee-category:tuition')::uuid, 'percent', 25, 'Sample: sibling discount'
 from public.students s
 where s.notes = 'SAMPLE RECORD' and s.name_en = 'Nusrat Jahan'
 on conflict do nothing;
 
--- ---------- Timetable & learning resources (Class 6, Bangla Medium, Section A, 2026) ----------
+-- ---------- Timetable & learning resources (Class 6, Bangla Medium, 2026) ----------
 insert into public.timetable_periods (id, academic_year_id, period_no, name_en, name_bn, starts_at, ends_at, is_break)
-select md5('kiisc-sample:period:2026:' || p.no)::uuid, md5('kiisc-sample:year:2026')::uuid, p.no, p.name_en, p.name_bn, p.s::time, p.e::time, p.brk
+select md5('kiisc-sample:period:2026:' || p.no)::uuid, (select id from public.academic_years where code = '2026'), p.no, p.name_en, p.name_bn, p.s::time, p.e::time, p.brk
 from (values
   (1, 'Period 1', '১ম পিরিয়ড', '08:00', '08:40', false),
   (2, 'Period 2', '২য় পিরিয়ড', '08:40', '09:20', false),
@@ -290,7 +260,11 @@ on conflict do nothing;
 -- Saturday–Thursday; subjects rotate through the class curriculum.
 insert into public.timetable_entries (id, section_id, academic_year_id, weekday, period_no, subject_id, teacher_id)
 select md5('kiisc-sample:tt:' || d.wd || ':' || p.no)::uuid,
-       md5('kiisc-sample:section:2026:class-6:bangla_medium:A')::uuid, md5('kiisc-sample:year:2026')::uuid,
+       (select se.id from public.sections se
+         join public.classes c on c.id = se.class_id
+         join public.academic_years y on y.id = se.academic_year_id
+         where y.code = '2026' and c.code = 'class-6' and se.medium = 'bangla_medium'
+         order by se.name limit 1), (select id from public.academic_years where code = '2026'),
        d.wd, p.no, subj.subject_id,
        case when subj.code = 'mathematics' then md5('kiisc-sample:teacher:t3')::uuid end
 from (values (6), (7), (1), (2), (3), (4)) as d(wd)
@@ -299,16 +273,16 @@ cross join lateral (
   select cs.subject_id, s.code
   from public.class_subjects cs
   join public.subjects s on s.id = cs.subject_id
-  where cs.class_id = md5('kiisc-sample:class:class-6')::uuid and cs.medium = 'bangla_medium'
+  where cs.class_id = (select id from public.classes where code = 'class-6') and cs.medium = 'bangla_medium'
   order by cs.sort_order, s.code
   offset ((d.wd + p.no) % greatest(1, (select count(*) from public.class_subjects
-                                         where class_id = md5('kiisc-sample:class:class-6')::uuid and medium = 'bangla_medium')))
+                                         where class_id = (select id from public.classes where code = 'class-6') and medium = 'bangla_medium')))
   limit 1
 ) subj
 on conflict do nothing;
 
 insert into public.learning_resources (id, academic_year_id, class_id, medium, title_en, title_bn, description, external_url)
-values (md5('kiisc-sample:resource:nctb')::uuid, md5('kiisc-sample:year:2026')::uuid, md5('kiisc-sample:class:class-6')::uuid,
+values (md5('kiisc-sample:resource:nctb')::uuid, (select id from public.academic_years where code = '2026'), (select id from public.classes where code = 'class-6'),
         'bangla_medium', '[Sample] NCTB textbooks (official site)', '[নমুনা] এনসিটিবি পাঠ্যবই (অফিসিয়াল সাইট)',
         'Free digital copies of national curriculum textbooks.', 'https://nctb.portal.gov.bd/')
 on conflict do nothing;

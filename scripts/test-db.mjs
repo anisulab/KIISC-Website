@@ -6,7 +6,9 @@
 // Test files:
 //   supabase/tests/*.test.sql      pgTAP tests (also runnable with `supabase test db`)
 //   scripts/db-checks/*.test.sql   harness-only checks; may contain
-//                                  `-- @include <path>` lines, replaced by that file
+//                                  `-- @include <path>` lines, replaced by that file;
+//                                  skipped when an included file is absent
+//                                  (e.g. private seed data kept off GitHub)
 //
 // Usage: npm run test:db
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -35,6 +37,11 @@ let total = 0;
 
 for (const file of tests) {
   console.log(`\n# ${file.replace(/\\/g, '/')}`);
+  const missing = [...read(file).matchAll(/^--\s*@include\s+(\S+)\s*$/gm)].map((m) => m[1]).filter((p) => !existsSync(path.join(root, p)));
+  if (missing.length) {
+    console.log(`# skipped: ${missing.join(', ')} not present on this computer`);
+    continue;
+  }
   const db = new PGlite();
   try {
     await db.exec(stub);

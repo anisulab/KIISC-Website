@@ -11,3 +11,6 @@ supabase/.temp
 
 # Local coding-assistant settings
 .claude/settings.local.json
+
+# Staff personal data (never upload; the repository is public)
+supabase/seed/private/

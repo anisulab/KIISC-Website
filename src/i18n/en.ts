@@ -6,7 +6,7 @@ const en = {
     siteName: 'Knowledge Inn International School and College',
     shortName: 'Knowledge Inn',
     description:
-      'Knowledge Inn International School and College, Jatrabari, Dhaka. Bangla Medium and English Version education.',
+      'Knowledge Inn International School and College, Tushardhara R/A, Narayanganj. Bangla Medium and English Version education.',
   },
   common: {
     skipToContent: 'Skip to main content',
@@ -101,7 +101,7 @@ const en = {
     heroEyebrow: 'Bangla Medium · English Version',
     heroTitle: 'Building Knowledge. Inspiring Excellence. Shaping the Future.',
     heroSubtitle:
-      'Student-centred education that develops knowledge, skills, confidence and integrity, in Jatrabari, Dhaka.',
+      'Student-centred education that develops knowledge, skills, confidence and integrity, in Tushardhara, Narayanganj.',
     apply: 'Apply for Admission',
     explore: 'Explore Our Programs',
     admissionTitle: 'Admission Information',
@@ -119,8 +119,7 @@ const en = {
     missionTitle: 'Our Mission',
     visionTitle: 'Our Vision',
     levelsTitle: 'Classes & Levels',
-    levelsBody:
-      'The classes and levels offered in each stream will be published after confirmation by the institution.',
+    levelsBody: 'Bangla Medium: Play to Class 10 · English Version: Play to Class 5.',
     whyTitle: 'Why Choose Knowledge Inn',
     why: [
       {
@@ -145,7 +144,7 @@ const en = {
       },
       {
         title: 'Accessible location',
-        body: 'On Tushar Dhara Avenue, New Road, Jatrabari, Dhaka.',
+        body: 'In Tushardhara Residential Area, Narayanganj.',
       },
     ],
     latestNotices: 'Latest Notices',
@@ -197,6 +196,11 @@ const en = {
     resourcesBody:
       'Class timetables and learning materials are shared with enrolled students and guardians through the secure school portal.',
     subjectsNote: 'Subjects vary by class. The curriculum is configured separately for each stream.',
+    levels: {
+      bm: { range: 'Play to Class 10', shifts: [{ shift: 'Morning shift', classes: 'Play – Class 3' }, { shift: 'Day shift', classes: 'Class 4 – Class 10' }] },
+      ev: { range: 'Play to Class 5', shifts: [{ shift: 'Morning shift', classes: 'Play – Class 5' }] },
+      officeHours: 'Office hours',
+    },
     bmIntro:
       'In the Bangla Medium stream, the national curriculum is taught in Bangla.',
     evIntro:
@@ -1084,11 +1088,13 @@ const en = {
         is_active: 'Active',
         capacity: 'Capacity (optional)',
         section_name: 'Section name',
+        shift: 'Shift',
         class: 'Class',
         medium: 'Stream',
         year: 'Academic year',
         optional: 'Optional subject',
       },
+      shifts: { morning: 'Morning', day: 'Day' },
       codeHint: 'Lowercase letters, numbers and dashes, e.g. class-6',
       yearCodeHint: 'Four-digit year, e.g. 2027',
       add: 'Add',
@@ -1265,6 +1271,9 @@ const en = {
         name_bn: 'Name (Bengali)',
         designation_en: 'Designation (English)',
         designation_bn: 'Designation (Bengali)',
+        qualification_en: 'Qualification (English)',
+        qualification_bn: 'Qualification (Bengali)',
+        date_of_birth: 'Date of birth',
         phone: 'Phone',
         email: 'Email',
         joined_on: 'Joined on',
@@ -1275,6 +1284,7 @@ const en = {
       },
       noAccount: 'No portal account',
       accountHint: 'Only users with the Teacher role are listed. Create the account under Users & roles first.',
+      dobHint: 'Private: visible only to administrators, never on the website.',
       assignments: 'Teaching assignments',
       addAssignment: 'Add assignment',
       role: 'Role',

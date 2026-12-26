@@ -518,6 +518,7 @@ interface SectionRow {
   medium: Medium;
   name: string;
   capacity: number | null;
+  shift: 'morning' | 'day' | null;
   class: { name_en: string; name_bn: string | null; level: number } | null;
 }
 
@@ -546,7 +547,7 @@ function SectionsTab() {
     (db) =>
       db
         .from('sections')
-        .select('id,academic_year_id,class_id,medium,name,capacity,class:classes(name_en,name_bn,level)')
+        .select('id,academic_year_id,class_id,medium,name,capacity,shift,class:classes(name_en,name_bn,level)')
         .eq('academic_year_id', yearId || '00000000-0000-0000-0000-000000000000')
         .eq('medium', medium)
         .order('name'),
@@ -566,6 +567,16 @@ function SectionsTab() {
   const fields: EntityField[] = [
     { name: 'class_id', label: ac.fields.class, type: 'select', required: true, options: [{ value: '', label: t.apply.select }, ...classOptions] },
     { name: 'name', label: ac.fields.section_name, type: 'text', required: true, maxLength: 30 },
+    {
+      name: 'shift',
+      label: ac.fields.shift,
+      type: 'select',
+      options: [
+        { value: '', label: '—' },
+        { value: 'morning', label: ac.shifts.morning },
+        { value: 'day', label: ac.shifts.day },
+      ],
+    },
     { name: 'capacity', label: ac.fields.capacity, type: 'number' },
   ];
 
@@ -595,7 +606,7 @@ function SectionsTab() {
             setModal({
               title: `${ac.add}: ${ac.tabs.sections} (${mediumLabel(medium)})`,
               fields,
-              initial: { class_id: '', name: '', capacity: '' },
+              initial: { class_id: '', name: '', shift: '', capacity: '' },
               save: save(),
             })
           }
@@ -630,6 +641,7 @@ function SectionsTab() {
                 <tr>
                   <th className={th}>{ac.fields.class}</th>
                   <th className={th}>{ac.fields.section_name}</th>
+                  <th className={th}>{ac.fields.shift}</th>
                   <th className={th}>{ac.fields.capacity}</th>
                   <th className={th} />
                 </tr>
@@ -639,6 +651,7 @@ function SectionsTab() {
                   <tr key={s.id}>
                     <td className={cx(td, 'font-medium text-navy-900')}>{s.class ? pick(s.class.name_en, s.class.name_bn) : '—'}</td>
                     <td className={td}>{s.name}</td>
+                    <td className={cx(td, 'text-slate-600')}>{s.shift ? ac.shifts[s.shift] : '—'}</td>
                     <td className={cx(td, 'text-slate-600')}>{s.capacity ?? '—'}</td>
                     <td className={td}>
                       <RowActions
@@ -647,7 +660,7 @@ function SectionsTab() {
                           setModal({
                             title: `${t.admin.common.edit}: ${s.class?.name_en ?? ''} ${s.name}`,
                             fields,
-                            initial: { class_id: s.class_id, name: s.name, capacity: s.capacity == null ? '' : String(s.capacity) },
+                            initial: { class_id: s.class_id, name: s.name, shift: s.shift ?? '', capacity: s.capacity == null ? '' : String(s.capacity) },
                             save: save(s.id),
                           })
                         }

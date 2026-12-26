@@ -16,11 +16,20 @@ React + TypeScript + Tailwind frontend, with a Lovable Cloud (Supabase/PostgreSQ
   - Stage 2: admin console at `/admin` (dashboard, notices/events/gallery/documents manager with uploads, users & roles, institution settings, audit log, my account).
   - Stage 3: academic setup (years, terms, classes per stream, sections, subjects, curriculum), online admission form at `/admissions/apply`, private status check at `/admissions/status`, admission office workflow at `/admin/admissions`.
 
+## School data (real)
+
+The school's classes (Bangla Medium Play–Class 10, English Version Play–Class 5), and the 19 sections with their shifts (for 2026 and 2027) are in [supabase/seed/school_data.sql](supabase/seed/school_data.sql). The 35 teachers are in `supabase/seed/private/teachers.sql`, which is **not on GitHub** (the repository is public and the list holds staff personal data). Keep a copy of that file somewhere safe.
+
+- Load: run `school_data.sql`, then `private/teachers.sql`, once each in the Cloud SQL editor, after the migrations. Running them again is safe.
+- Teachers' dates of birth are stored in a separate table that only administrators can read. No teacher appears on the public Faculty page until "Show on the public website" is ticked for them (with their consent).
+- The English spellings of the teachers' names are transliterations of the Bengali list. Check them in **Admin → Teachers**.
+- Still to be supplied by the school: subjects/curriculum, class period timings, fees.
+
 ## Sample data
 
 The website can be filled with **clearly labelled sample data** (classes, subjects, sections, document types, admission settings, six sample students marked `SAMPLE RECORD`, a few `[Sample]` notices and events) so everything can be explored before the school's real information is ready.
 
-- Load: run [supabase/seed/sample_data.sql](supabase/seed/sample_data.sql) once in the Cloud SQL editor (after the migrations).
+- Load: run [supabase/seed/sample_data.sql](supabase/seed/sample_data.sql) once in the Cloud SQL editor, after the migrations and after `school_data.sql` (it uses the real classes and sections).
 - Edit: change anything through the admin console. Edited records become your real data.
 - Remove: run [supabase/seed/remove_sample_data.sql](supabase/seed/remove_sample_data.sql). It deletes only sample rows that are still unchanged, and stops safely if a real application uses a sample class or year.
 

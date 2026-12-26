@@ -3,10 +3,13 @@
 Tick every item before the site is announced to parents. Items marked **(school)** need information or a decision from the school; the rest are technical.
 
 ## Data and content
-- [ ] **(school)** Confirm and enter the real institutional facts in **Admin → Institution settings**: EIIN, establishment year, board affiliation, office hours, logo. None of these were invented; empty fields stay hidden.
+- [x] Institutional facts supplied by the school (Dec 2026): address (Tushardhara R/A, Narayanganj), established 2019, board Dhaka, office hours 8:30 AM – 3:00 PM, logo. The school has no EIIN, so that field stays hidden. Editable in **Admin → Institution settings**.
+- [ ] Run [supabase/seed/school_data.sql](../supabase/seed/school_data.sql) once (classes, sections with shifts), then `supabase/seed/private/teachers.sql` (the 35 teachers; kept only on the office computer, never on GitHub).
+- [ ] **(school)** Check the English spellings of the teachers' names (transliterated from the Bengali list).
+- [ ] **(school)** Supply the subjects per class, period timings and fees.
 - [ ] **(school)** Review the Bengali translations of the About, Mission and Vision text.
 - [ ] **(school)** Replace or remove the sample data:
-  - Enter the real classes, sections, subjects, fees, grading scheme and teachers.
+  - Enter the real subjects, fees and grading scheme (classes and sections come from `school_data.sql`, teachers from `private/teachers.sql`).
   - Run [supabase/seed/remove_sample_data.sql](../supabase/seed/remove_sample_data.sql). It removes only sample rows nobody has edited.
 - [ ] **(school)** Have the Privacy and Terms pages reviewed by someone qualified. The system does not claim legal compliance.
 - [ ] **(school)** Check that teachers listed on the public Faculty page have agreed to it (`show_on_website`).
@@ -23,7 +26,7 @@ Tick every item before the site is announced to parents. Items marked **(school)
 
 ## Backend
 - [ ] All migrations in [supabase/migrations](../supabase/migrations) applied in filename order.
-- [ ] `npm run test:db` passes. It runs 353 database security checks, including the schema-wide security lint.
+- [ ] `npm run test:db` passes. It runs 370 database security checks (379 on the office computer, which also has the private teachers file), including the schema-wide security lint.
 - [ ] Edge functions deployed: `admin-users`, `submit-application`, `send-notifications`.
 - [ ] Secrets set: `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `SITE_URL`, `NOTIFY_CRON_SECRET`. No secret appears in the code, `.env` files in the repository, or `VITE_` variables.
 - [ ] Frontend variable `VITE_TURNSTILE_SITE_KEY` set (public site key), so the admission form shows the CAPTCHA.

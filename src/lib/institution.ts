@@ -1,4 +1,5 @@
-// Verified institutional information supplied by the school (2026-10-25).
+// Verified institutional information supplied by the school (2026-10-25;
+// address, establishment, board, office hours and logo updated 2026-12-25).
 // The database `institution_settings` row overrides these once connected;
 // these values are the seed and the offline fallback, not mock data.
 
@@ -28,8 +29,8 @@ export const INSTITUTION_FALLBACK: InstitutionInfo = {
   name_en: 'Knowledge Inn International School and College',
   // Bengali rendering is a transliteration pending confirmation by the institution.
   name_bn: 'নলেজ ইন ইন্টারন্যাশনাল স্কুল অ্যান্ড কলেজ',
-  address_en: 'Tushar Dhara Avenue, New Road, Jatrabari, Dhaka-1236, Bangladesh.',
-  address_bn: 'তুষার ধারা অ্যাভিনিউ, নিউ রোড, যাত্রাবাড়ী, ঢাকা-১২৩৬, বাংলাদেশ।',
+  address_en: 'Tushardhara R/A, Narayanganj, Bangladesh.',
+  address_bn: 'তুষারধারা আবাসিক এলাকা, নারায়ণগঞ্জ, বাংলাদেশ।',
   phone: '01301461643',
   whatsapp: '01301461643',
   email: 'kamrul336@gmail.com',
@@ -43,12 +44,12 @@ export const INSTITUTION_FALLBACK: InstitutionInfo = {
     'To become a centre of educational excellence, preparing globally competent, responsible, and lifelong learners.',
   vision_bn:
     'শিক্ষায় উৎকর্ষের কেন্দ্র হয়ে ওঠা এবং বৈশ্বিকভাবে যোগ্য, দায়িত্বশীল ও আজীবন শিক্ষার্থী গড়ে তোলা।',
-  eiin: null,
-  established_year: null,
-  board_affiliation: null,
-  office_hours_en: null,
-  office_hours_bn: null,
-  logo_path: null,
+  eiin: null, // The school has no EIIN (confirmed); the field stays hidden.
+  established_year: 2019, // Established 16 December 2019.
+  board_affiliation: 'Dhaka',
+  office_hours_en: '8:30 AM – 3:00 PM',
+  office_hours_bn: 'সকাল ৮:৩০ – বিকাল ৩:০০',
+  logo_path: '/branding/logo.png',
 };
 
 /** "01301461643" -> "8801301461643" for wa.me / tel: links. */

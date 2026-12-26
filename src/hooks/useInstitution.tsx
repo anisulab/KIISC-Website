@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { INSTITUTION_FALLBACK, type InstitutionInfo } from '@/lib/institution';
-import { PUBLIC_BUCKET } from '@/lib/content';
+import { publicAssetUrl } from '@/lib/content';
 import { supabase } from '@/integrations/supabase/client';
 
 interface InstitutionContextValue {
@@ -33,7 +33,14 @@ export function InstitutionProvider({ children }: { children: ReactNode }) {
     () => ({
       info,
       refresh,
-      logoUrl: info.logo_path && supabase ? supabase.storage.from(PUBLIC_BUCKET).getPublicUrl(info.logo_path).data.publicUrl : null,
+      // Paths starting with '/' are files shipped with the website (e.g. /branding/logo.png).
+      logoUrl: !info.logo_path
+        ? null
+        : info.logo_path.startsWith('/')
+          ? info.logo_path
+          : supabase
+            ? publicAssetUrl(supabase, info.logo_path)
+            : null,
     }),
     [info, refresh],
   );

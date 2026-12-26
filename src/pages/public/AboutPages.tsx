@@ -110,7 +110,7 @@ export function FacultyPage() {
   const { t, pick } = useLang();
   usePageMeta(t.faculty.title, t.faculty.subtitle);
   // Only teachers marked for publication (with consent); no contact details.
-  const faculty = useQuery<{ id: string; name_en: string; name_bn: string | null; designation_en: string | null; designation_bn: string | null }[]>(
+  const faculty = useQuery<{ id: string; name_en: string; name_bn: string | null; designation_en: string | null; designation_bn: string | null; qualification_en: string | null; qualification_bn: string | null }[]>(
     (db) => db.rpc('get_public_faculty'),
     [],
   );
@@ -134,6 +134,9 @@ export function FacultyPage() {
                   <div>
                     <p className="font-semibold text-navy-900">{pick(f.name_en, f.name_bn)}</p>
                     <p className="text-sm text-slate-500">{pick(f.designation_en, f.designation_bn)}</p>
+                    {(f.qualification_en || f.qualification_bn) && (
+                      <p className="text-xs text-slate-500">{pick(f.qualification_en, f.qualification_bn)}</p>
+                    )}
                   </div>
                 </Card>
               </li>
