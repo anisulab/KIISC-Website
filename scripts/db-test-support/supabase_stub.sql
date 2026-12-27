@@ -62,8 +62,6 @@ grant execute on function auth.jwt() to anon, authenticated;
 grant select, insert, update, delete on storage.objects to anon, authenticated;
 grant select on storage.buckets to anon, authenticated;
 
--- Supabase grants table privileges in `public` to the API roles by default;
--- RLS policies (and explicit revokes in migrations) are what restrict access.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- New Supabase projects (2026+) do NOT grant objects in `public` to the API
+-- roles by default. The stub mirrors that, so the migrations themselves must
+-- grant everything the app needs (see 20261227000001_api_role_grants.sql).
