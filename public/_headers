@@ -1,0 +1,11 @@
+# Cloudflare Pages response headers (see docs/PRODUCTION_CHECKLIST.md → Hosting).
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+
+# Built files have content hashes in their names, so they can be cached for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
