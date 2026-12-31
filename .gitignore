@@ -14,3 +14,8 @@ supabase/.temp
 
 # Staff personal data (never upload; the repository is public)
 supabase/seed/private/
+
+# Database backups contain personal data: never commit them.
+backups/
+KIISC-backups/
+*.dump

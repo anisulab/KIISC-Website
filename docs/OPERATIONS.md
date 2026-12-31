@@ -14,16 +14,21 @@ Written for the person who looks after the school system (the super administrato
 
 ## 2. Backups
 
-1. **Platform backups.** Check in Lovable Cloud (or with Lovable support) which automatic database backups your plan includes, how many days they are kept, and how a restore is requested. Write the answer here:
-   - Automatic backups: _to be confirmed_
-   - Kept for: _to be confirmed_
-   - Restore requested by: _to be confirmed_
-2. **Your own monthly copy.** Platform backups belong to the same provider, so keep an extra copy under the school's control.
-   - **If you have the database connection string** (Lovable Cloud may provide it, or you may run your own Supabase project): on a trusted computer with PostgreSQL client tools, run:
-     ```bash
-     pg_dump "$DATABASE_URL" --format=custom --no-owner --file="kiisc-$(date +%F).dump"
+1. **Platform backups.** The project runs on Supabase (project `vmyibiquqoyqoruokxru`).
+   - **Free plan:** no automatic backups, and the project is paused after about a week with little database activity. Resume it from the Supabase dashboard; a paused project can be restored for up to 1 year.
+   - **Pro plan:** daily automatic backups kept for 7 days, and no pausing. Move to Pro once the school relies on the site day to day.
+2. **Your own copy (every week, and before any big change).** Platform backups belong to the same provider, so keep an extra copy under the school's control.
+   - **One-time setup:** install the PostgreSQL 17 command-line tools (PowerShell, then accept the Windows prompt):
+     ```powershell
+     winget install --id PostgreSQL.PostgreSQL.17 -e --override "--mode unattended --unattendedmodeui minimal --disable-components server,pgAdmin,stackbuilder"
      ```
-     Keep the connection string in a password manager. Never put it in the code, a chat or an email.
+     and link the project once with `npx supabase@latest link --project-ref vmyibiquqoyqoruokxru`.
+   - **Each backup:** from `E:\KIISC`, run
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File scripts\backup-db.ps1
+     ```
+     It asks for the database password (not stored) and writes a dated folder to `E:\KIISC-backups` with the table structure, all school data, login accounts, file records and the website images. Files in the private buckets (admission and student documents, learning resources) are not included yet; download them from the Supabase dashboard if any exist.
+   - **Restore** into a new, empty Supabase project: run the migrations (`npx supabase@latest db push --remote`), then load `data-auth-storage.sql` and `data-public.sql` with `psql` as the `postgres` user. Practise this in the restore drill below before you need it.
    - **Files:** download the storage buckets from the dashboard (or with a tool you have tested) into a dated folder.
    - **Store the copy encrypted**, for example in an encrypted archive on an external drive kept in the office safe, and keep the last 12 monthly copies. These files contain children's personal data.
 3. **Paper trail.** Before each copy, open **Admin → Security → Run checks** and save a screenshot of the record counts. You will compare against it after a restore.

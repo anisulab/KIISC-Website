@@ -138,9 +138,6 @@ supabase test db
 
 ## Backups (summary)
 
-Lovable Cloud / Supabase projects include automatic daily backups on paid plans. Before production, also:
-- schedule a weekly `pg_dump` export stored outside the platform;
-- perform and document a test restore into a separate project;
-- export Storage buckets periodically.
+The Supabase Free plan has no automatic backups. Run `scripts/backup-db.ps1` every week (setup and restore steps: [docs/OPERATIONS.md](docs/OPERATIONS.md#2-backups)). Backups go to `E:\KIISC-backups`, outside the repository, because they contain personal data. Never commit them.
 
-Full deployment, backup/restore and production-readiness documents are delivered in Stage 10.
+The full backup and restore procedure is in [docs/OPERATIONS.md](docs/OPERATIONS.md).
