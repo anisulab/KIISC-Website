@@ -22,11 +22,12 @@ $repo = Split-Path $PSScriptRoot -Parent
 function Find-PgTool([string]$name) {
   $cmd = Get-Command $name -ErrorAction SilentlyContinue
   if ($cmd) { return $cmd.Source }
-  $found = Get-ChildItem 'C:\Program Files\PostgreSQL\*\bin' -Filter "$name.exe" -ErrorAction SilentlyContinue |
+  # A wildcard folder plus -Filter finds nothing in Windows PowerShell 5.1, so match the full path.
+  $found = Get-ChildItem "C:\Program Files\PostgreSQL\*\bin\$name.exe" -ErrorAction SilentlyContinue |
     Sort-Object { [int]($_.Directory.Parent.Name -replace '\D', '') } -Descending |
     Select-Object -First 1
   if ($found) { return $found.FullName }
-  throw "$name was not found. Install the PostgreSQL 17 command-line tools first (see README, 'Database backups')."
+  throw "$name was not found. Install the PostgreSQL 17 command-line tools first (see docs\OPERATIONS.md, section 2)."
 }
 
 $pgDump = Find-PgTool 'pg_dump'
